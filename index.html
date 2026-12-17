@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Shiftsmith · Agentic AI / community coordination</title>
+<style>:root{--base:#f4f0ea;--ink:#312743;--accent:#703655;--pale:color-mix(in srgb,var(--accent) 8%,white);--line:color-mix(in srgb,var(--ink) 16%,white)}
+*{box-sizing:border-box}body{margin:0;background:var(--base);color:var(--ink);font:16px/1.45 Arial, sans-serif}
+header,main,footer{width:min(1180px,95%);margin:auto}header{padding:24px 0 18px;display:flex;align-items:center;gap:18px;border-bottom:1px solid var(--line)}
+.logo{background:var(--ink);width:60px;height:60px;color:var(--base);border-radius:15px;display:grid;place-items:center;transform:rotate(-4deg);font-size:30px}
+h1,h2,h3,p{margin:0 0 10px}h1,h2,.big{font-family:Georgia,serif;letter-spacing:-.03em}h1{font-size:clamp(34px,4vw,50px);line-height:1;margin:4px 0}h2{font-size:27px}h3{font-size:17px}small,.muted{font-size:13px;color:#53616a}
+.tag,label,.k{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.tag{color:var(--accent)}
+main{display:grid;grid-template-columns:minmax(0,32fr) minmax(0,68fr);gap:18px;padding:19px 0}
+aside,section,.box{border:1px solid var(--line);background:white;border-radius:17px;padding:20px;min-width:0;align-self:start}
+section{box-shadow:0 9px 25px #14223407}.box{border-radius:10px;background:var(--pale);padding:12px;margin:10px 0}.big{font-size:36px;line-height:1.14;display:block}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+label{display:block;margin:10px 0 4px}button,textarea,select,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;max-width:100%;padding:9px 11px;background:white}
+button{font-weight:700;font-size:14px;cursor:pointer;line-height:1.25;margin:3px 0}button:hover{background:var(--pale);border-color:var(--accent)}button.primary,button.on{background:var(--ink);color:white;border-color:var(--ink)}button:disabled{opacity:.45;cursor:default}
+textarea{width:100%;resize:vertical;font-size:15px}input,select{width:100%}input[type=range]{padding:0;accent-color:var(--accent)}input[type=checkbox]{width:auto}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;border-bottom:1px solid var(--line);padding:8px 5px;vertical-align:top}th{font-size:12px;text-transform:uppercase}td{font-size:15px}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;padding-bottom:22px}code,pre{white-space:pre-wrap;overflow-wrap:anywhere}
+mark{background:#ffebad;padding:1px 2px}.err{color:#9f3038;font-weight:bold}svg{display:block;width:100%}p{overflow-wrap:anywhere}
+@media(max-width:710px){main{grid-template-columns:1fr}header{padding:15px 0}.logo{display:none}section,aside{padding:14px}.big{font-size:30px}td{font-size:13px}th,td{padding:6px 3px}}
+@media print{body{background:white}aside,button,footer{display:none}main{display:block}section{border:0;box-shadow:none}}
+textarea{font:15px/1.48 monospace}</style><header><div class="logo" aria-hidden="true">◇</div><div><div class="tag">Agentic AI / community coordination</div><h1>Shiftsmith</h1>Rebuild a volunteer roster after a cancellation without quietly breaking a skill requirement.</div></header>
+<main><aside><label for="people">Alias · skills · preferred job</label><textarea rows="6" spellcheck="false" id="people">Ari · ASL desk · Welcome
+Bao · desk AV · Sound
+Cy · AV photo · Photo
+Dee · photo desk · Archive
+Eli · ASL · Access
+Finn · desk · Welcome</textarea>
+<label for="roles">Job · required skill</label><textarea rows="5" spellcheck="false" id="roles">Welcome · desk
+Sound · AV
+Photo · photo
+Archive · desk
+Access · ASL</textarea>
+<div class="row"><button class="primary" id="plan">Build roster</button><button id="reset">Restore example</button></div><small>One shift. Up to 10 volunteers &amp; 10 jobs. Use · as separator, exact skill names and one alias per person.</small></aside><section aria-live="polite"><div id="panel"></div><label for="absent">What if someone cancels?</label><select id="absent"><option value="">Nobody</option></select><div class="row"><button id="accept" class="primary">Keep as baseline</button><button id="explain">Why this match?</button><button id="save">Export plan</button></div><div id="trace"></div></section></main><footer><span>Shiftsmith • Local-first prototype / v1.0</span><span id="notice">Nothing is sent to a server.</span></footer>
+<script>'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function download(name,data,type='text/plain'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+function note(s){$('notice').textContent=s}
+
+let samples=[$('roles').value,$('people').value],baseline={},live;
+function records(s,n){
+let set=new Set();let xs=s.trim().split('\n').map((row,i)=>{let f=row.split('·').map(x=>x.trim());if(f.length!==n||f.some(x=>!x||x.length>70)||set.has(f[0]))throw Error('Invalid or duplicate item in row '+(i+1)+'. Check separators and required fields.');set.add(f[0]);return f});if(xs.length>10)throw Error('Limit each list to ten rows.');return xs}
+function solve(jobs,people,base={},absent=''){
+let memo=new Map(),edges=0;
+function search(i,used){
+if(i===jobs.length)return {score:0,assign:[]};
+let key=i*1024+used;if(memo.has(key))return memo.get(key);
+let [job,skill]=jobs[i],next=search(i+1,used),best={score:next.score,assign:['',...next.assign]};
+people.forEach(([n,skills,pref],j)=>{if(used&(1<<j)||absent===n||!skills.split(/\s+/).includes(skill))return;edges++;
+let v=search(i+1,used|(1<<j)),score=v.score+1000+(pref===job?20:0)+(base[job]===n?1:0);
+if(score>best.score)best={score,assign:[n,...v.assign]}});memo.set(key,best);return best}
+let raw=search(0,0);let rows=jobs.map(([job,skill],i)=>{let n=raw.assign[i];return {job,skill,volunteer:n,preferred:people.some(([a,b,c])=>a===n&&c===job),kept:n!==''&&base[job]===n}});
+return {rows,states:memo.size,edges,score:raw.score,absent}}
+function draw(){try{
+let jobs=records($('roles').value,2),people=records($('people').value,3),v=$('absent').value;
+$('absent').innerHTML='<option value="">Nobody</option>'+people.map(x=>'<option>'+esc(x[0])+'</option>').join('');if(people.some(x=>x[0]===v))$('absent').value=v;
+live=solve(jobs,people,baseline,$('absent').value);let r=live.rows;
+$('panel').innerHTML='<div class="tag">Decision support · human approval required</div><div class="grid">'+[[r.filter(x=>x.volunteer).length+' / '+jobs.length,'Covered'],[r.filter(x=>x.preferred).length,'Preferences met'],[r.filter(x=>x.kept).length,'Baseline kept']].map(([n,t])=>'<div class="box"><span class="big">'+n+'</span>'+t+'</div>').join('')+'</div><table><tr><th>Job</th><th>Needs</th><th>Volunteer</th><th>Reason</th></tr>'+r.map(x=>'<tr><td>'+esc(x.job)+'</td><td>'+esc(x.skill)+'</td><td><b>'+esc(x.volunteer||'OPEN')+'</b></td><td>'+(x.volunteer?(x.preferred?'Preference':'Coverage')+(x.kept?' · kept':''):'<span class="err">Recruit</span>')+'</td></tr>').join('')+'</table>';
+$('trace').textContent='';for(let k of ['accept','save','explain'])$(k).disabled=false
+}catch(e){invalid(e.message)}}
+function invalid(msg){$('panel').innerHTML='<p class="err">'+esc(msg)+'</p>';$('trace').textContent='';for(let k of ['accept','save','explain'])$(k).disabled=true}
+$('explain').onclick=()=>{$('trace').innerHTML='<div class="box">'+live.states+' unique search states · '+live.edges+' eligible transitions. Symbolic planning: cover jobs first (1,000), then preferences (20), then continuity (1). Each person works at most once. Equal plans follow search order, not a fairness guarantee.</div>'};
+$('accept').onclick=()=>{baseline=Object.fromEntries(live.rows.map(x=>[x.job,x.volunteer]));draw();note('Baseline saved in this tab only.')};
+$('save').onclick=()=>download('roster.json',JSON.stringify(live,null,2),'application/json');$('plan').onclick=()=>{baseline={};draw()};$('absent').onchange=draw;
+for(let k of ['people','roles'])$(k).oninput=()=>{baseline={};invalid('Sheet edited. Build the roster to validate.')};
+$('reset').onclick=()=>{baseline={};$('roles').value=samples[0];$('people').value=samples[1];$('absent').value='';draw()};draw()
+</script></html>

@@ -1,0 +1,41 @@
+Local Chromium · automated · 17 Dec 2026 Asia/Shanghai
+4 logic assertions passed. Demo steps exercised; 390px width overflow check passed.
+
+PASS    solve([["A","one"],["B","two"]],[["X","one two","A"],["Y","one","A"]]).rows[0].volunteer==="Y"
+
+PASS    solve([["A","one"]],[["X","wrong","A"]]).rows[0].volunteer===""
+
+PASS    solve([["A","one"]],[["X","one","A"]],{},"X").score===0
+
+PASS    solve([["A","one"],["B","one"]],[["X","one","B"]]).score===1020
+
+Demo actions:
+1  : An organizer needs to staff five simultaneous jobs. Six volunteers declare skills and preferences.
+2  explain: This is symbolic AI: search over feasible assignments rather than generation of plausible names.
+3  accept: Keep the full roster as a baseline. Continuity matters when volunteers already know their roles.
+4  absent:Eli: The access volunteer cancels. Ari has the required skill but currently covers the welcome desk.
+5  explain: The planner moves Ari to Access and Finn to Welcome. It preserves the other three assignments.
+6  absent:Bao: A different cancellation creates a chain: sound, photography and the archive require a different match.
+7  absent:Cy: Try the photographer instead. Each proposed match must still satisfy a hard skill constraint.
+8  absent:Finn: If the reserve is unavailable, the original five assignments remain intact.
+9  absent:: Bring everybody back. Baseline continuity is only a tie-break after coverage and preferences.
+10  roles=Welcome · desk
+Sound · AV
+Photo · photo
+Archive · desk
+Access · ASL
+Guide · maps: Add a sixth job requiring a skill nobody has. Editing the roster invalidates earlier decisions.
+11  plan: The planner flags Guide as open. A staffing gap should be visible to the organizer.
+12  explain: Coverage gets 1,000 points, each preferred job earns 20, and each preserved assignment earns one.
+13  people=Ari · ASL desk · Welcome
+Bao · desk AV · Sound
+Cy · AV photo · Photo
+Dee · photo desk · Archive
+Eli · ASL · Access
+Finn · desk maps · Guide: Add a new verified skill for Finn and update their preference. No sensitive documents are stored.
+14  plan: Now the new job is covered. Every alias is used at most once.
+15  accept: Keep the expanded baseline in this tab only. The plan still needs human approval.
+16  absent:Ari: A final cancellation creates a shortfall. The result shows exactly where someone must intervene.
+17  save: Export the assignment, reasons and search counts as JSON. No volunteer was contacted by this demo.
+
+No organizer account, remote server or public repository was accessed in these tests.
